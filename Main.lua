@@ -268,7 +268,7 @@ else
     CombatTab:CreateLabel("❌ Inga spelare att välja")
 end
 
--- KILL KNAPP (FIXAD)
+-- KILL KNAPP (FIXAD - Söker rätt spelare)
 CombatTab:CreateButton({
    Name = "💀 Kill Vald Spelare",
    Callback = function()
@@ -283,20 +283,50 @@ CombatTab:CreateButton({
       end
       
       local success, err = pcall(function()
-         local targetPlayer = Players:FindFirstChild(_G.targetPlayerName)
+         -- Sök efter spelare på flera sätt
+         local targetPlayer = nil
+         
+         -- Metod 1: Exakt match
+         for _, player in pairs(Players:GetPlayers()) do
+            if player.Name == _G.targetPlayerName then
+               targetPlayer = player
+               break
+            end
+         end
+         
+         -- Metod 2: DisplayName match
+         if not targetPlayer then
+            for _, player in pairs(Players:GetPlayers()) do
+               if player.DisplayName == _G.targetPlayerName then
+                  targetPlayer = player
+                  break
+               end
+            end
+         end
+         
+         -- Metod 3: Partial match (om namnet innehåller)
+         if not targetPlayer then
+            for _, player in pairs(Players:GetPlayers()) do
+               if string.find(player.Name:lower(), _G.targetPlayerName:lower()) then
+                  targetPlayer = player
+                  break
+               end
+            end
+         end
+         
          if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("Humanoid") then
             targetPlayer.Character.Humanoid.Health = 0
             
             Rayfield:Notify({
                Title = "Kill Skickad!",
-               Content = "Dödade " .. _G.targetPlayerName,
+               Content = "Dödade " .. targetPlayer.Name,
                Duration = 3,
                Image = 4483362458
             })
          else
             Rayfield:Notify({
                Title = "Fel!",
-               Content = "Kunde inte hitta spelare",
+               Content = "Spelare: " .. _G.targetPlayerName .. " inte funnen",
                Duration = 2,
                Image = 4483362458
             })
@@ -306,8 +336,8 @@ CombatTab:CreateButton({
       if not success then
          Rayfield:Notify({
             Title = "Error!",
-            Content = "Något gick fel",
-            Duration = 2,
+            Content = "Något gick fel: " .. tostring(err),
+            Duration = 3,
             Image = 4483362458
          })
       end
