@@ -1,4 +1,12 @@
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+-- Ladda Rayfield med error handling
+local success, Rayfield = pcall(function()
+   return loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+end)
+
+if not success then
+   warn("Kunde inte ladda Rayfield UI Library!")
+   return
+end
 
 local Window = Rayfield:CreateWindow({
    Name = "🎮 Challe Hub",
@@ -268,7 +276,7 @@ else
     CombatTab:CreateLabel("❌ Inga spelare att välja")
 end
 
--- KILL KNAPP (FIXAD - Söker rätt spelare)
+-- KILL KNAPP (FIXAD VERSION)
 CombatTab:CreateButton({
    Name = "💀 Kill Vald Spelare",
    Callback = function()
@@ -283,34 +291,13 @@ CombatTab:CreateButton({
       end
       
       local success, err = pcall(function()
-         -- Sök efter spelare på flera sätt
          local targetPlayer = nil
          
-         -- Metod 1: Exakt match
+         -- Hitta spelaren i Players service
          for _, player in pairs(Players:GetPlayers()) do
-            if player.Name == _G.targetPlayerName then
+            if player.Name == _G.targetPlayerName or player.DisplayName == _G.targetPlayerName then
                targetPlayer = player
                break
-            end
-         end
-         
-         -- Metod 2: DisplayName match
-         if not targetPlayer then
-            for _, player in pairs(Players:GetPlayers()) do
-               if player.DisplayName == _G.targetPlayerName then
-                  targetPlayer = player
-                  break
-               end
-            end
-         end
-         
-         -- Metod 3: Partial match (om namnet innehåller)
-         if not targetPlayer then
-            for _, player in pairs(Players:GetPlayers()) do
-               if string.find(player.Name:lower(), _G.targetPlayerName:lower()) then
-                  targetPlayer = player
-                  break
-               end
             end
          end
          
@@ -326,7 +313,7 @@ CombatTab:CreateButton({
          else
             Rayfield:Notify({
                Title = "Fel!",
-               Content = "Spelare: " .. _G.targetPlayerName .. " inte funnen",
+               Content = "Kunde inte hitta spelare eller character",
                Duration = 2,
                Image = 4483362458
             })
@@ -344,7 +331,7 @@ CombatTab:CreateButton({
    end
 })
 
--- FLING KNAPP (FIXAD)
+-- FLING KNAPP (FIXAD VERSION)
 CombatTab:CreateButton({
    Name = "🌪️ Fling Spelare",
    Callback = function()
@@ -359,7 +346,16 @@ CombatTab:CreateButton({
       end
       
       local success, err = pcall(function()
-         local targetPlayer = Players:FindFirstChild(_G.targetPlayerName)
+         local targetPlayer = nil
+         
+         -- Hitta spelaren
+         for _, player in pairs(Players:GetPlayers()) do
+            if player.Name == _G.targetPlayerName or player.DisplayName == _G.targetPlayerName then
+               targetPlayer = player
+               break
+            end
+         end
+         
          if not targetPlayer or not targetPlayer.Character then
             Rayfield:Notify({
                Title = "Fel!",
@@ -370,8 +366,25 @@ CombatTab:CreateButton({
             return
          end
          
-         if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then return end
-         if not targetPlayer.Character:FindFirstChild("HumanoidRootPart") then return end
+         if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then 
+            Rayfield:Notify({
+               Title = "Fel!",
+               Content = "Din character hittades inte",
+               Duration = 2,
+               Image = 4483362458
+            })
+            return 
+         end
+         
+         if not targetPlayer.Character:FindFirstChild("HumanoidRootPart") then 
+            Rayfield:Notify({
+               Title = "Fel!",
+               Content = "Target character hittades inte",
+               Duration = 2,
+               Image = 4483362458
+            })
+            return 
+         end
          
          local power = 2000
          local originalPos = LocalPlayer.Character.HumanoidRootPart.CFrame
@@ -391,7 +404,9 @@ CombatTab:CreateButton({
          
          -- Teleportera till target
          for i = 1, 15 do
-            LocalPlayer.Character.HumanoidRootPart.CFrame = targetPlayer.Character.HumanoidRootPart.CFrame
+            if targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+               LocalPlayer.Character.HumanoidRootPart.CFrame = targetPlayer.Character.HumanoidRootPart.CFrame
+            end
             wait(0.1)
          end
          
@@ -418,8 +433,8 @@ CombatTab:CreateButton({
       if not success then
          Rayfield:Notify({
             Title = "Fling Fel!",
-            Content = "Kunde inte flinga spelare",
-            Duration = 2,
+            Content = "Kunde inte flinga spelare: " .. tostring(err),
+            Duration = 3,
             Image = 4483362458
          })
       end
@@ -598,7 +613,14 @@ if #tpPlayerNames > 0 then
        CurrentOption = tpPlayerNames[1],
        Flag = "TeleportPlayer",
        Callback = function(Option)
-          local targetPlayer = Players:FindFirstChild(Option)
+          local targetPlayer = nil
+          for _, player in pairs(Players:GetPlayers()) do
+             if player.Name == Option then
+                targetPlayer = player
+                break
+             end
+          end
+          
           if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
              if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
                 LocalPlayer.Character.HumanoidRootPart.CFrame = targetPlayer.Character.HumanoidRootPart.CFrame
